@@ -250,6 +250,34 @@ def main():
             except Exception:
                 stage = "database"
         log("failure", stage=stage, category=type(e).__name__)
+        if os.getenv("GITHUB_ACTIONS"):
+            # Raw SDK or driver messages can contain keys and database URLs.
+            message = str(e).lower()
+            labels = {
+                "password authentication failed": "database_authentication",
+                "channel binding": "database_channel_binding",
+                "permission denied": "database_permissions",
+                "certificate": "database_tls",
+                "could not translate": "database_dns",
+                "failed to resolve": "database_dns",
+                "timeout": "timeout",
+                "sslmode": "database_sslmode",
+                "invalid connection option": "database_options",
+                "does not exist": "missing_resource",
+                "insufficient_quota": "model_quota",
+                "invalid_api_key": "model_key",
+                "model_not_found": "model_unavailable",
+            }
+            category = next(
+                (label for term, label in labels.items() if term in message),
+                "unspecified",
+            )
+            code = str(getattr(e, "sqlstate", "") or getattr(e, "status_code", ""))
+            if not (code.isalnum() and len(code) <= 5):
+                code = "none"
+            print(
+                f"::error::Stage {stage} failed ({type(e).__name__}, {category}, code {code})"
+            )
         Path("out").mkdir(mode=0o700, exist_ok=True)
         Path("out/status.json").write_text(
             json.dumps(dict(status="ERROR", stage=stage, category=type(e).__name__))
