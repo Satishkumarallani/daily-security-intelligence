@@ -9,6 +9,7 @@ from src.publishing import gmail, notifications
 
 @pytest.fixture
 def smtp(monkeypatch):
+    monkeypatch.delenv("SEND_GMAIL_TEST", raising=False)
     monkeypatch.setenv("GMAIL_ADDRESS", "test.user@gmail.com")
     monkeypatch.setenv("GMAIL_APP_PASSWORD", "abcd efgh ijkl mnop")
     monkeypatch.setenv("NOTIFY_TO", "other@example.invalid")
@@ -81,3 +82,12 @@ def test_invalid_destination(smtp, monkeypatch, address):
     with pytest.raises(gmail.MailError):
         gmail.send("test", "body")
     assert not smtp.called
+
+
+def test_explicit_one_time_delivery(smtp, monkeypatch):
+    monkeypatch.setenv("SEND_GMAIL_TEST", "true")
+    assert gmail.main() == 0
+    assert smtp.return_value.send_message.call_count == 1
+    call = smtp.return_value.send_message.call_args
+    assert "notification test" in call.args[0]["Subject"]
+    assert call.kwargs["to_addrs"] == ["test.user@gmail.com"]

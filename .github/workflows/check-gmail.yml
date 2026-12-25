@@ -1,5 +1,11 @@
 name: Verify Gmail sign-in
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      send_test:
+        type: boolean
+        description: Send one labeled test to the authenticated Gmail address
+        default: false
 permissions:
   contents: read
 jobs:
@@ -12,8 +18,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Authenticate with Gmail without sending a message
+      - name: Check Gmail or send one requested test
         env:
+          SEND_GMAIL_TEST: ${{ inputs.send_test }}
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: python3 -m src.publishing.gmail

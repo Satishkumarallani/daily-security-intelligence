@@ -10,7 +10,7 @@
 
 ## Regression run
 
-**86 tests passed** with the optional PostgreSQL case enabled, using a new database accessible via a private Unix socket. Tests use synthetic fixtures and block outbound Python socket connections. Database tests exercise the local SQLite driver and PostgreSQL via libpq. All workflows passed actionlint 1.7.12. Ruff and pip dependency checks passed. A local workflow lint does not establish that GitHub ran the jobs.
+**87 tests passed** with the optional PostgreSQL case enabled, using a new database accessible via a private Unix socket. Tests use synthetic fixtures and block outbound Python socket connections. Database tests exercise the local SQLite driver and PostgreSQL via libpq. All workflows passed actionlint 1.7.12. Ruff and pip dependency checks passed. A local workflow lint does not establish that GitHub ran the jobs.
 
 ```sh
 python -m pytest -q

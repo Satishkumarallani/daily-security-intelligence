@@ -57,6 +57,15 @@ def send(subject, body):
 
 def main():
     try:
+        if os.getenv("SEND_GMAIL_TEST") == "true":
+            send(
+                "Daily Cybersecurity Intelligence - Gmail notification test",
+                "Hi Satish,\n\nThis is the one-time delivery test for your daily cloud and cybersecurity brief. "
+                "Notifications will go to this Gmail address. The LinkedIn schedule targets 8:00 AM Chicago time. "
+                "This test did not publish anything on LinkedIn.\n",
+            )
+            print("::notice::Gmail accepted one self-addressed test notification.")
+            return 0
         _smtp()
     except MailError as err:
         print("::error::" + str(err))
