@@ -47,7 +47,7 @@ jobs:
           DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
           AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'false' }}
           USE_KEV: ${{ vars.USE_KEV || 'true' }}
-          LOOKBACK_HOURS: ${{ vars.LOOKBACK_HOURS || '48' }}
+          LOOKBACK_HOURS: '72'
           BUDGET_ALERT_USD: ${{ vars.BUDGET_ALERT_USD || '5' }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
           INPUT_PER_MILLION: ${{ vars.INPUT_PER_MILLION }}

@@ -44,14 +44,14 @@ Use **Settings → Environments → intelligence**. Put secrets under environmen
 | `FIRST_LIVE_DAY` | empty | Earliest live date in Chicago, YYYY-MM-DD. Set to tomorrow to prevent catch-up tonight. |
 | `EXPECTED_LINKEDIN_NAME` | empty | Required for posting in Actions. Verify this name and the saved subject using the Verify LinkedIn identity workflow. |
 | `EMAIL_ENABLED` | `false` in Actions | Turn on only once the mailbox is authorized. Disabled mail does not block publication. |
-| `LOOKBACK_HOURS` | `48` | Freshness window, 1–72 |
+| `LOOKBACK_HOURS` | `72` | Set directly in daily.yml for Actions. Local range 1–72. |
 | `USE_KEV` | `true` | Enable CISA ranking signal |
 | `OPENAI_MODEL` | `gpt-5.4-mini` | Responses model with structured output and low reasoning effort |
 | `INPUT_PER_MILLION`, `OUTPUT_PER_MILLION` | `0.75`, `4.50` | Estimated dollars per million tokens. Recheck provider pricing and set both for model changes. |
 | `BUDGET_ALERT_USD` | `5` | Emit a workflow warning at this cumulative estimated spend |
 | `LINKEDIN_VERSION` | `202611` | Version from the Posts API docs reviewed for this build. Check support for your app before enabling. |
 
-For an initial check run **Actions → Daily intelligence → Run workflow → probe** on the default branch. Then choose **preview**. Download the seven-day artifact and review `brief.txt` with `status.json`. A skip is a legitimate result. Neither command can publish. Preview and scheduled dry runs use separate daily state and share the analysis cache.
+For an initial check run **Actions → Daily intelligence → Run workflow → probe** on the default branch. Then choose **preview**. Download the seven-day artifact and review `brief.txt` with `status.json`. Quiet days produce an educational draft. Neither command can publish. Preview and scheduled dry runs use separate daily state and share the analysis cache.
 
 ## 4. Connect Gmail notifications
 

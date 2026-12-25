@@ -18,7 +18,7 @@ Broadcom and Nutanix use publicly observable website requests. Neither adapter d
 
 The worker compares a record's title, advisory ID, CVEs, source links, publication and update fields, severity, description, affected products and versions, remediation and other normalized fields with a separate publisher read. Missing fields stay absent. The checks cover **the normalized source evidence**, not a second independent determination of the underlying vulnerability. For JavaScript-backed Microsoft and Nutanix pages the linked shell confirms reachability and page identity. The fresh official feed or guest list supplies content evidence. A successful HTTP response by itself never qualifies an item.
 
-Date-only values use midnight UTC for comparisons with the date-only flag set. Broadcom's zone-free update field is kept at date precision. The default 48-hour window is based on the provider's publication field, so older advisories with only a changed update timestamp are generally excluded. Some vendors republish revisions. Source summaries may be incomplete. The system deliberately omits unsupported fields and can miss relevant items on high-volume days or after a markup change.
+Date-only values use midnight UTC for comparisons with the date-only flag set. Broadcom's zone-free update field is kept at date precision. The default 72-hour window is based on the provider's publication field, so older advisories with only a changed update timestamp are generally excluded. Some vendors republish revisions. Source summaries may be incomplete. The system deliberately omits unsupported fields and can miss relevant items on high-volume days or after a markup change.
 
 ## Integration references
 

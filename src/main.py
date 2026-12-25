@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 
 from .collectors import URLS, collect, fresh
 from .config import CENTRAL, Config
+from .intelligence.education import educational_post
 from .intelligence.normalize import Item
 from .intelligence.prioritize import shortlist
 from .intelligence.summarize import Plan, analyze, render, select
@@ -94,6 +95,9 @@ def build(s, now, cfg, db, day):
             if x.digest() in verified and not seen.intersection(x.keys())
         ]
         post, used = render(picks, plan, datetime.fromisoformat(day).date())
+        s["educational"] = not post
+        if not post:
+            post, used = educational_post(datetime.fromisoformat(day).date()), []
         log("validation", accepted=len(used), candidates=len(candidates), sources=stats)
         s.update(
             post=post,
@@ -103,8 +107,6 @@ def build(s, now, cfg, db, day):
         )
         if status == "ANALYZED":
             s["status"] = "READY"
-        elif not post:
-            s["status"] = "SKIP_PUBLICATION"
         elif cfg.dry:
             s["status"] = "DRY_RUN"
         else:
@@ -161,6 +163,19 @@ def run(cfg, db, *, preview=False, now_fn=clock):
                 raise RuntimeError("day changed")
             s = db.load(mode, day)
             status = s["status"]
+            # Recollect a pre-upgrade empty day only while it is still publishable.
+            if (
+                status == "SKIP_PUBLICATION"
+                and s.get("verified_at")
+                and not any(
+                    s.get(k) for k in ("reserved", "confirmed", "link", "post", "used")
+                )
+                and not cfg.dry
+                and cfg.auto
+                and 480 <= minutes(now) < 1430
+            ):
+                s = {"status": "NEW"}
+                status = "NEW"
             if status not in GATES:
                 if status == "RESERVED" and now - datetime.fromisoformat(
                     s["reserved"]
@@ -230,6 +245,7 @@ def report(s):
             "verification",
             "notified",
             "verified_at",
+            "educational",
             "error",
             "first_live_day",
             "link",

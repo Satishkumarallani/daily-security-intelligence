@@ -13,12 +13,16 @@ def notification(day, state):
         return SUCCESS, (
             f"Publication date (Central) {day}\nConfirmed at {state['confirmed']}\nStatus {status}\n"
             f"LinkedIn post {state['link']}\nAdvisories analyzed {len(state['items'])}\n\nTopics\n"
-            + "\n".join(i["title"] for i in state["used"])
+            + (
+                state["post"]
+                if state.get("educational")
+                else "\n".join(i["title"] for i in state["used"])
+            )
         )
     if status == "SKIP_PUBLICATION":
         return (
             SKIP,
-            f"{day} Central • {status}\nNo eligible verified developments remained. Review source availability and filters.\n{state.get('stats', {})}",
+            f"{day} Central • {status}\nThe daily publishing window closed.\n{state.get('stats', {})}",
         )
     action = "Check LinkedIn activity and reconcile manually. Do not retry or repost without confirmation."
     if status == "MANUAL":

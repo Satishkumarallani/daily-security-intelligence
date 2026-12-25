@@ -23,7 +23,7 @@ class Config:
     database: str = field(default="brief.db", repr=False)
     model: str = MODEL
     alert: float = 5
-    window: int = 48
+    window: int = 72
     kev: bool = True
     first_live_day: date | None = None
     email: bool = True
@@ -40,7 +40,7 @@ class Config:
             os.getenv("DATABASE_URL") or "brief.db",
             os.getenv("OPENAI_MODEL") or MODEL,
             float(os.getenv("BUDGET_ALERT_USD") or 5),
-            int(os.getenv("LOOKBACK_HOURS") or 48),
+            int(os.getenv("LOOKBACK_HOURS") or 72),
             enabled("USE_KEV", True),
             date.fromisoformat(os.environ["FIRST_LIVE_DAY"])
             if os.getenv("FIRST_LIVE_DAY")
