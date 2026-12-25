@@ -1,0 +1,60 @@
+# Daily Cloud & Cybersecurity Intelligence Automation
+
+One Python worker collects six public vendor sources, selects verified developments and prepares **one consolidated LinkedIn member post per Central day**. Outlook receives the result when live mode is enabled. No Make.com, browser login automation or always-on server is required.
+
+**Deployment status** — implementation and local testing complete. External account authorization, hosted database connectivity and the first supervised live cycle remain outstanding. See [validation results](docs/VALIDATION.md).
+
+## Try it without credentials
+
+Use Python 3.12 in the project root. The example uses a POSIX shell.
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m tests.demo
+```
+
+Open `out/brief.txt` and `out/status.json`. The [saved example](docs/DEMO.txt) uses invented training data, mocked publishers, a deterministic model stand-in and in-memory SQLite. **Never publish the demo.** The PostgreSQL concurrency test skips without a disposable local test database. See [test instructions](docs/VALIDATION.md).
+
+| Command | What it does |
+| --- | --- |
+| `python -m src.main probe` | Queries public sources and KEV. No database, model, social post or email. Add `--vendor VMware` to isolate one source. |
+| `python -m src.main preview` | Runs all stages immediately with real sources and the OpenAI SDK. Requires a key for eligible items. Forces dry mode and uses its own daily state. |
+| `python -m src.main tick` | Executes only stages due now. Defaults to dry mode with no social post or email. |
+| `python -m src.publishing.linkedin` | Starts local OAuth authorization. Run only on a trusted workstation. |
+
+A live-source preview can incur OpenAI charges. Copy `.env.example` to `.env` for local settings, restrict its permissions and never commit it. An empty database setting selects local SQLite outside Actions. The manual preview reuses that day's result. For an independent local preview use a new **dry-only** SQLite path. Never change the live database to rerun a day.
+
+## Operating model
+
+| America/Chicago | Checkpoint | Result |
+| --- | --- | --- |
+| 07:00 | Collect | Parse and save recent public evidence, source health and matching KEV identifiers. |
+| 07:15 | Normalize and deduplicate | Apply relevance, identity, freshness and ranking checks to normalized records. |
+| 07:30 | Analyze | Request an evidence-based editorial plan from OpenAI for up to three candidates per vendor. |
+| 07:45 | Verify | Fetch new vendor evidence and check links. Remove changed or unsupported items and assemble a draft. |
+| 08:00 or later | Release | Revalidate, reserve the date atomically, attempt one post and notify through Microsoft Graph. |
+
+GitHub Actions polls both seasonal UTC windows and makes later catch-up checks. Python's `ZoneInfo("America/Chicago")` decides which gates are open. A late execution can complete multiple stages. A run never publishes a previous day's brief. There is no exact-minute guarantee. See [deployment](DEPLOYMENT.md) for operational limits.
+
+## Evidence and editorial controls
+
+* Publisher records supply the facts. The model selects, orders and deduplicates evidence, chooses a source excerpt where appropriate, and picks operational checks and a leadership recommendation from bounded choices. Python renders one post. There is no free-form model text or model-provided URL in the output.
+* The worker matches normalized field fingerprints against newly collected records, validates source-specific IDs, URL patterns, redirects and dates, and checks the linked content. A recently verified snapshot can be reused for less than 90 seconds during catch-up. A draft with no eligible items becomes `SKIP_PUBLICATION`.
+* KEV matches and explicit vendor exploitation flags rank first, followed by high severity, security fixes, substantial cloud changes and relevant enterprise updates. Severity alone never implies active exploitation.
+* Model inputs contain public fields only. XML entities are disabled. Text and response sizes are bounded. No tools are granted to the model. Suspicious text is filtered and instructions from articles cannot change destinations, credentials or publication gates.
+* The target is about 200–300 words. Thin news days can yield shorter posts. The renderer enforces length bounds and preserves source links. Generic review actions are editorial guidance. They do not assert a patch, outage or version that the vendor did not report.
+* Only a LinkedIn 201 response with a recognized post URN counts as confirmation. An uncertain result locks the day for human review. A failed email never authorizes another post.
+
+## Project map
+
+| Area | Location |
+| --- | --- |
+| Public adapters and HTTP controls | [collectors](src/collectors), [network client](src/net.py), [source register](docs/SOURCES.md) |
+| Normalization, ranking, model plan, verification | [intelligence](src/intelligence) |
+| Calendar, state transitions and durable tracking | [worker](src/main.py), [database](src/storage/database.py) |
+| Member OAuth, Posts API and Graph | [publishing](src/publishing) |
+| Scheduling and continuous integration | [daily workflow](.github/workflows/daily.yml), [test workflow](.github/workflows/test.yml) |
+| Credentials, rollout and recovery | [deployment guide](DEPLOYMENT.md), [troubleshooting](docs/TROUBLESHOOTING.md) |
