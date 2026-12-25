@@ -2,10 +2,12 @@
 
 import json
 import sqlite3
+import ssl
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
+import certifi
 import psycopg
 
 from ..intelligence.normalize import Item, fingerprint
@@ -38,7 +40,9 @@ class Store:
         if self.pg:
             opts = {"connect_timeout": 10}
             if urlsplit(url).hostname:
-                opts.update(sslmode="verify-full", sslrootcert="system")
+                # Bundled libpq may not share the OS OpenSSL lookup path.
+                root = ssl.get_default_verify_paths().cafile or certifi.where()
+                opts.update(sslmode="verify-full", sslrootcert=root)
             self.conn = psycopg.connect(url, **opts)
         else:
             self.conn = sqlite3.connect(url, timeout=60)
