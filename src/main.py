@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import sys
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -145,7 +146,13 @@ def run(cfg, db, *, preview=False, now_fn=clock):
     if preview and not cfg.dry:
         raise ValueError("preview requires dry mode")
     mode = "manual-preview" if preview else cfg.mode
-    day = now_fn().astimezone(CENTRAL).date().isoformat()
+    today = now_fn().astimezone(CENTRAL).date()
+    if not cfg.dry and cfg.first_live_day and today < cfg.first_live_day:
+        return {
+            "status": "WAITING_FOR_START",
+            "first_live_day": cfg.first_live_day.isoformat(),
+        }
+    day = today.isoformat()
     while True:
         send = False
         with db.transaction():
@@ -188,9 +195,28 @@ def run(cfg, db, *, preview=False, now_fn=clock):
             with db.transaction():
                 db.save(mode, day, s)
             break
-    if not cfg.dry:
+    if not cfg.dry and cfg.email:
         s = deliver(db, mode, day, now_fn())
+    elif not cfg.dry and s["status"] in (
+        "PUBLISHED",
+        "MANUAL",
+        "UNKNOWN",
+        "SKIP_PUBLICATION",
+    ):
+        log("email_disabled", status=s["status"])
     return s
+
+
+def wait_for_release(now, sleep=time.sleep):
+    # A prewarmed scheduled runner can absorb startup time. No locks while waiting.
+    local = now.astimezone(CENTRAL)
+    delay = (
+        local.replace(hour=8, minute=0, second=0, microsecond=0) - local
+    ).total_seconds()
+    if 0 < delay <= 180:
+        sleep(delay)
+        return True
+    return False
 
 
 def report(s):
@@ -198,7 +224,17 @@ def report(s):
     path.mkdir(mode=0o700, exist_ok=True)
     fields = {
         k: s[k]
-        for k in ("status", "stats", "verification", "notified", "verified_at", "error")
+        for k in (
+            "status",
+            "stats",
+            "verification",
+            "notified",
+            "verified_at",
+            "error",
+            "first_live_day",
+            "link",
+            "confirmed",
+        )
         if k in s
     }
     fields["analyzed"] = len(s.get("items", []))
@@ -237,6 +273,13 @@ def main():
         db = Store(cfg.database)
         stage = "worker"
         s = run(cfg, db, preview=args.command == "preview")
+        if (
+            args.command == "tick"
+            and os.getenv("GITHUB_EVENT_NAME") == "schedule"
+            and s["status"] == "READY"
+            and wait_for_release(clock())
+        ):
+            s = run(cfg, db)
         report(s)
         return int(s["status"] == "UNKNOWN" or (s["status"] == "MANUAL" and cfg.auto))
     except Exception as e:
@@ -289,6 +332,7 @@ def main():
         if (
             args.command == "tick"
             and os.getenv("DRY_RUN", "").lower() == "false"
+            and os.getenv("EMAIL_ENABLED", "true").lower() == "true"
             and stage != "notification"
         ):
             try:

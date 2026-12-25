@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 import requests
 
 from ..net import retry_seconds
+from . import check_linkedin
 
 
 class PublicationError(Exception):
@@ -33,6 +34,11 @@ def publish(text):
         raise PublicationError("credentials_missing")
     if not re.fullmatch(r"20\d{2}(?:0[1-9]|1[0-2])", version):
         raise PublicationError("version")
+    expected = os.getenv("EXPECTED_LINKEDIN_NAME", "")
+    if expected or os.getenv("GITHUB_ACTIONS"):
+        failure = check_linkedin.verify(token, member, expected)
+        if failure:
+            raise PublicationError("identity_check_failed")
     body = escape(text)
     if len(body.encode("utf-16-le")) // 2 > 3000:
         raise PublicationError("length")

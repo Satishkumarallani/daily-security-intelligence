@@ -20,6 +20,9 @@ def isolate(monkeypatch):
     monkeypatch.setattr(collectors, "Web", FakeWeb)
     for key in (
         "GITHUB_ACTIONS",
+        "EXPECTED_LINKEDIN_NAME",
+        "EMAIL_ENABLED",
+        "FIRST_LIVE_DAY",
         "DRY_RUN",
         "AUTO_PUBLISH",
         "DATABASE_URL",

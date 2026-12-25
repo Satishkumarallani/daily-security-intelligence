@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass, field
+from datetime import date
 from zoneinfo import ZoneInfo
 
 CENTRAL = ZoneInfo("America/Chicago")
@@ -24,6 +25,8 @@ class Config:
     alert: float = 5
     window: int = 48
     kev: bool = True
+    first_live_day: date | None = None
+    email: bool = True
 
     @property
     def mode(self):
@@ -39,6 +42,10 @@ class Config:
             float(os.getenv("BUDGET_ALERT_USD") or 5),
             int(os.getenv("LOOKBACK_HOURS") or 48),
             enabled("USE_KEV", True),
+            date.fromisoformat(os.environ["FIRST_LIVE_DAY"])
+            if os.getenv("FIRST_LIVE_DAY")
+            else None,
+            enabled("EMAIL_ENABLED", True),
         )
         if not 1 <= cfg.window <= 72 or not 0 < cfg.alert < 1e6:
             raise ValueError("bounds")

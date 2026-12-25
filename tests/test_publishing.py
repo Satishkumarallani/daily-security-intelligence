@@ -222,3 +222,31 @@ def test_network_timeout_not_retried(http):
     with pytest.raises(linkedin.PublicationError) as exc:
         linkedin.publish("hello")
     assert exc.value.ambiguous and http.call_count == 1
+
+
+def test_identity_change_stops_release(http, monkeypatch):
+    monkeypatch.setenv("EXPECTED_LINKEDIN_NAME", "Example Member")
+    monkeypatch.setattr(
+        requests,
+        "get",
+        lambda *a, **kw: response(
+            200, data={"sub": "wrongid", "name": "Example Member"}
+        ),
+    )
+    with pytest.raises(linkedin.PublicationError, match="identity_check_failed"):
+        linkedin.publish("hello")
+    assert not http.called
+
+
+def test_verified_release_uses_checked_member(http, monkeypatch):
+    monkeypatch.setenv("EXPECTED_LINKEDIN_NAME", "Example Member")
+    monkeypatch.setattr(
+        requests,
+        "get",
+        lambda *a, **kw: response(
+            200, data={"sub": "mock_value", "name": "Example Member"}
+        ),
+    )
+    http.return_value = response(201, {"x-restli-id": "urn:li:share:123"})
+    assert linkedin.publish("hello").endswith("urn:li:share:123/")
+    assert http.call_count == 1

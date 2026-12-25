@@ -44,6 +44,9 @@ Use **Settings → Environments → intelligence**. Put secrets under environmen
 | --- | --- | --- |
 | `DRY_RUN` | `true` | Suppress LinkedIn and email even if automatic publishing is set |
 | `AUTO_PUBLISH` | `false` | Permit one API attempt only when dry mode is also off |
+| `FIRST_LIVE_DAY` | empty | Earliest live date in Chicago, YYYY-MM-DD. Set to tomorrow to prevent catch-up tonight. |
+| `EXPECTED_LINKEDIN_NAME` | empty | Required for posting in Actions. Verify this name and the saved subject using the Verify LinkedIn identity workflow. |
+| `EMAIL_ENABLED` | `false` in Actions | Turn on only once the mailbox is authorized. Disabled mail does not block publication. |
 | `LOOKBACK_HOURS` | `48` | Freshness window, 1–72 |
 | `USE_KEV` | `true` | Enable CISA ranking signal |
 | `OPENAI_MODEL` | `gpt-5.4-mini` | Responses model with structured output and low reasoning effort |
@@ -62,7 +65,7 @@ This implementation uses **app-only client credentials** with Exchange Online in
 3. Create a short-lived client secret and record the value in the environment. Schedule rotation before expiry. Set sender and recipient. Confirm access to the intended mailbox and denial for an unrelated mailbox with the administrator.
 4. The worker requests `https://graph.microsoft.com/.default` at the tenant's v2 token endpoint and calls `POST /v1.0/users/{sender}/sendMail`. A 202 means accepted for processing. Check Sent Items and actual delivery during supervised rollout.
 
-For a controlled email-only day set `DRY_RUN=false`, `AUTO_PUBLISH=false` and run **tick** at or after 08:00 Central. This sends a manual draft if there is verified news, otherwise a skip message. This consumes the live date. Enable automatic posting for a **later** day.
+For a controlled email-only day set `EMAIL_ENABLED=true`, `DRY_RUN=false`, `AUTO_PUBLISH=false` and run **tick** at or after 08:00 Central. This sends a manual draft if there is verified news, otherwise a skip message. This consumes the live date. Enable automatic posting for a **later** day.
 
 ## 5. Authorize the LinkedIn member
 
@@ -80,7 +83,7 @@ The self-service sharing guide lists daily quotas of 150 member and 100,000 appl
 
 Scheduled jobs stay paused until you set the **repository** variable `SCHEDULE_ENABLED=true` in Settings → Secrets and variables → Actions → Variables. This is evaluated before the intelligence environment loads. Keep it false for manual testing.
 
-The daily workflow polls at minutes 00, 15, 30 and 45 during UTC hours 12–15, plus minute 07 during hours 16–23 and 00–04. The local gate handles CST and CDT. A delayed 08:25 start executes missed stages in order. A pre-07:00 start does nothing. The worker declines release at or after 23:50 Central and never backfills yesterday. A day with no runner execution can be missed. If precise triggering is essential, use a managed scheduler with America/Chicago support and monitoring to invoke the same worker. No scheduler guarantees exact publication time.
+The daily workflow polls at minutes 00, 15, 30 and 45 during UTC hours 12–15, plus minute 07 during hours 16–23 and 00–04. Extra runners at 12:57 and 13:57 UTC allow warm-up before 08:00 Central. Catch-up runs at 13:05 and 14:05 UTC supplement the quarter-hour checks. The local gate handles CST and CDT. A delayed 08:25 start executes missed stages in order. A pre-07:00 start does nothing. The worker declines release at or after 23:50 Central and never backfills yesterday. A day with no runner execution can be missed. If precise triggering is essential, use a managed scheduler with America/Chicago support and monitoring to invoke the same worker. No scheduler guarantees exact publication time.
 
 GitHub's concurrency group reduces collisions. PostgreSQL advisory transaction locks and a unique mode/day key enforce state transitions across runners. A durable live reservation precedes every HTTP creation request. IDs, canonical URLs, normalized titles and CVEs are deduplicated within a vendor across days. A manual or uncertain release also reserves those identities. This conservative design can suppress later revisions. Use only one live database per profile. Keep backups consistent and reconcile LinkedIn activity before resuming from an older backup.
 
@@ -96,3 +99,9 @@ GitHub's concurrency group reduces collisions. PostgreSQL advisory transaction l
 - [ ] Set `DRY_RUN=false` and `AUTO_PUBLISH=true` only when ready for public posting. Observe the first eligible cycle, verify one member post and check the confirmation email.
 
 For immediate suspension set `DRY_RUN=true` and disable the daily workflow. An already running job may have received its old settings. Check LinkedIn before making any manual post. Never delete reservations as a retry mechanism.
+
+## Checking a LinkedIn token
+
+Run **Actions → Verify LinkedIn identity** on the default branch. Enter the full expected display name. This calls the member userinfo endpoint and compares the subject with the saved member ID, without printing either value. The same check runs before an automatic post. A name or subject mismatch blocks posting. The check cannot prove posting permission or future token validity. When an access token expires, authorize again with the original member and app, update GitHub Secrets and repeat this check.
+
+While email is disabled, inspect the daily workflow result and its private artifact for publication status, a confirmed post link or a manual draft. No confirmation or fallback emails are sent. Leave GitHub workflow failure alerts enabled.

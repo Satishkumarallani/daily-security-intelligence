@@ -2,6 +2,8 @@ name: Daily intelligence
 on:
   schedule:
     - cron: '0,15,30,45 12-15 * * *'
+    - cron: '57 12,13 * * *'
+    - cron: '5 13,14 * * *'
     - cron: '7 0-4,16-23 * * *'
   workflow_dispatch:
     inputs:
@@ -38,6 +40,9 @@ jobs:
       - name: Run Central calendar
         id: worker
         env:
+          FIRST_LIVE_DAY: ${{ vars.FIRST_LIVE_DAY }}
+          EMAIL_ENABLED: ${{ vars.EMAIL_ENABLED || 'false' }}
+          EXPECTED_LINKEDIN_NAME: ${{ vars.EXPECTED_LINKEDIN_NAME }}
           OPERATION: ${{ inputs.operation || 'tick' }}
           DRY_RUN: ${{ vars.DRY_RUN || 'true' }}
           AUTO_PUBLISH: ${{ vars.AUTO_PUBLISH || 'false' }}
@@ -59,7 +64,7 @@ jobs:
           NOTIFY_TO: ${{ secrets.NOTIFY_TO }}
         run: python -m src.main "$OPERATION"
       - name: Notify on bootstrap failure
-        if: failure() && steps.worker.outcome == 'skipped' && vars.DRY_RUN == 'false' && (github.event_name == 'schedule' || inputs.operation == 'tick')
+        if: failure() && vars.EMAIL_ENABLED == 'true' && steps.worker.outcome == 'skipped' && vars.DRY_RUN == 'false' && (github.event_name == 'schedule' || inputs.operation == 'tick')
         env:
           GRAPH_TENANT_ID: ${{ secrets.GRAPH_TENANT_ID }}
           GRAPH_CLIENT_ID: ${{ secrets.GRAPH_CLIENT_ID }}

@@ -144,3 +144,32 @@ def test_vendor_outage_preserves_others(worker, monkeypatch):
     s = tick()
     assert post.call_count == 1 and s["status"] == "PUBLISHED"
     assert len(s["used"]) == 5 and "Azure" not in s["post"]
+
+
+def test_no_backfill_on_activation_evening(worker):
+    tick, ai, post, mail, cfg = worker
+    tomorrow = (NOW + timedelta(days=1)).date()
+    cfg = replace(cfg, first_live_day=tomorrow)
+    assert tick(NOW + timedelta(hours=10), cfg)["status"] == "WAITING_FOR_START"
+    assert not ai.called and not post.called and not mail.called
+    assert tick(NOW + timedelta(days=1), cfg)["status"] == "PUBLISHED"
+
+
+def test_no_graph_credentials_needed_while_mail_disabled(worker):
+    tick, _, post, mail, cfg = worker
+    cfg = replace(cfg, email=False)
+    assert tick(config=cfg)["status"] == "PUBLISHED"
+    assert tick(config=cfg)["status"] == "PUBLISHED"
+    assert not mail.called and post.call_count == 1
+
+
+@pytest.mark.parametrize(
+    "stamp", ["2026-03-08T12:57:12+00:00", "2026-11-01T13:57:12+00:00"]
+)
+def test_warmup_gates(stamp):
+    now = datetime.fromisoformat(stamp)
+    sleeps = []
+    assert main.wait_for_release(now, sleeps.append)
+    assert not main.wait_for_release(now + timedelta(minutes=3), sleeps.append)
+    assert not main.wait_for_release(now - timedelta(hours=1), sleeps.append)
+    assert sleeps == [168.0]
