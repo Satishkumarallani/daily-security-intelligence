@@ -17,7 +17,7 @@ from .intelligence.normalize import Item
 from .intelligence.prioritize import shortlist
 from .intelligence.summarize import Plan, analyze, render, select
 from .intelligence.verify import recheck
-from .publishing import linkedin, outlook
+from .publishing import linkedin, notifications
 from .storage.database import Store, log
 
 GATES = {"NEW": 420, "COLLECTED": 435, "FILTERED": 450, "ANALYZED": 465, "READY": 480}
@@ -134,7 +134,7 @@ def deliver(db, mode, day, now):
             mail_after=(now + timedelta(minutes=5)).isoformat(),
         )
         db.save(mode, day, s)
-    outlook.send(*outlook.notification(day, s))
+    notifications.send(*notifications.notification(day, s))
     with db.transaction():
         s = db.load(mode, day)
         s["notified"] = True
@@ -336,7 +336,7 @@ def main():
             and stage != "notification"
         ):
             try:
-                outlook.alert(day, stage, type(e).__name__)
+                notifications.alert(day, stage, type(e).__name__)
             except Exception:
                 log("alert_failed")
         return 1

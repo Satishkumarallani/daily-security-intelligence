@@ -32,11 +32,8 @@ Use **Settings → Environments → intelligence**. Put secrets under environmen
 | --- | --- | --- |
 | `DATABASE_URL` | Scheduled and manual processing | Durable PostgreSQL URI |
 | `OPENAI_API_KEY` | Analysis | Project API key |
-| `GRAPH_TENANT_ID` | Outlook | Entra tenant GUID |
-| `GRAPH_CLIENT_ID` | Outlook | App registration client ID |
-| `GRAPH_CLIENT_SECRET` | Outlook | Current secret **value**, not its identifier |
-| `GRAPH_SENDER` | Outlook | Authorized Exchange Online mailbox UPN |
-| `NOTIFY_TO` | Outlook | One monitored email address |
+| `GMAIL_ADDRESS` | Notifications | Personal Gmail address that sends and receives notifications |
+| `GMAIL_APP_PASSWORD` | Notifications | A dedicated Google app password. Keep the normal account password private. |
 | `LINKEDIN_ACCESS_TOKEN` | Automatic posting | Authorized member access token |
 | `LINKEDIN_PERSON_ID` | Automatic posting | Member ID from the same app and member, without the URN prefix |
 
@@ -56,16 +53,14 @@ Use **Settings → Environments → intelligence**. Put secrets under environmen
 
 For an initial check run **Actions → Daily intelligence → Run workflow → probe** on the default branch. Then choose **preview**. Download the seven-day artifact and review `brief.txt` with `status.json`. A skip is a legitimate result. Neither command can publish. Preview and scheduled dry runs use separate daily state and share the analysis cache.
 
-## 4. Authorize Outlook through Microsoft Graph
+## 4. Connect Gmail notifications
 
-This implementation uses **app-only client credentials** with Exchange Online in a Microsoft 365 organization. A consumer Outlook.com mailbox by itself cannot use this flow.
+The Gmail adapter sends status messages to the authenticated address only. It uses SMTP over verified TLS on smtp.gmail.com port 465. It does not read inboxes or change mailbox settings. GitHub email delivery is independent of LinkedIn publishing. The original business Outlook transport is unused.
 
-1. In the [Microsoft Entra admin center](https://entra.microsoft.com/), register a single-tenant app. Record its tenant and client IDs. No callback is needed for client credentials.
-2. Have the Exchange administrator grant application-level `Mail.Send` only for the sending mailbox. Prefer [Exchange application RBAC](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac) with the Application Mail.Send role and a mailbox scope. Unscoped Entra grants are additive. Avoid retaining an unrestricted permission alongside a scoped role. For an organization using Entra Graph application permissions instead, grant `Mail.Send`, obtain admin consent and enforce an appropriate mailbox restriction under the organization's policy.
-3. Create a short-lived client secret and record the value in the environment. Schedule rotation before expiry. Set sender and recipient. Confirm access to the intended mailbox and denial for an unrelated mailbox with the administrator.
-4. The worker requests `https://graph.microsoft.com/.default` at the tenant's v2 token endpoint and calls `POST /v1.0/users/{sender}/sendMail`. A 202 means accepted for processing. Check Sent Items and actual delivery during supervised rollout.
-
-For a controlled email-only day set `EMAIL_ENABLED=true`, `DRY_RUN=false`, `AUTO_PUBLISH=false` and run **tick** at or after 08:00 Central. This sends a manual draft if there is verified news, otherwise a skip message. This consumes the live date. Enable automatic posting for a **later** day.
+1. Sign in to your own Gmail account, enable [2-Step Verification](https://myaccount.google.com/signinoptions/two-step-verification) and open [App Passwords](https://myaccount.google.com/apppasswords). Create one called Daily Intelligence. App passwords can grant broader account access than this worker uses. Restrict repository administration, never reuse the password, and revoke it when retiring the worker. Some Google account policies disable app passwords.
+2. Store GMAIL_ADDRESS and GMAIL_APP_PASSWORD under GitHub Actions secrets or the intelligence environment. If both scopes have the same key, the environment value wins. Do not enter your normal Google password. Use the 16-character app password. Spaces are stripped.
+3. Run **Actions → Verify Gmail sign-in → Run workflow** on main. It authenticates without sending mail. After success set the Actions variable EMAIL_ENABLED to true. The next live notification goes to your own mailbox. Confirm receipt. If Google revokes the password, create a replacement, update the secret and repeat the sign-in check.
+4. Success notifications include a post link and topics. Definitive rejections include a draft for manual publication. Ambiguous attempts require checking LinkedIn before taking any action. A skipped publication also produces a notification. The email integration never creates a LinkedIn post. Switch EMAIL_ENABLED to false to stop email without stopping the LinkedIn schedule.
 
 ## 5. Authorize the LinkedIn member
 
@@ -93,7 +88,7 @@ GitHub's concurrency group reduces collisions. PostgreSQL advisory transaction l
 - [ ] Durable PostgreSQL operational with backups, verified TLS and adequate timeouts.
 - [ ] OpenAI access, model support, pricing and billing notifications checked.
 - [ ] Live-source preview reviewed for dates, CVEs, tone, length, links and unsupported claims.
-- [ ] Graph mailbox scope verified and first email-only day observed.
+- [ ] Gmail sign-in verified and first notification delivery checked.
 - [ ] LinkedIn product approval, member, token expiry, endpoint entitlement and API version confirmed.
 - [ ] Failure alerts monitored, runner minutes available and manual fallback owner designated.
 - [ ] Set `DRY_RUN=false` and `AUTO_PUBLISH=true` only when ready for public posting. Observe the first eligible cycle, verify one member post and check the confirmation email.

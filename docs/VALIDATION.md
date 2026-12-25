@@ -2,15 +2,15 @@
 
 | Status | Evidence |
 | --- | --- |
-| IMPLEMENTED | Six adapters, KEV ranking, normalized evidence, verification, one structured editorial plan and deterministic renderer, daily checkpoints, durable reservations, OAuth helper, Graph notifications, cost alerts, Actions workflows and safe defaults. |
-| TESTED WITH MOCKS | External service calls in the regression suite. The official OpenAI SDK serialized and parsed a structured response through an in-memory mock HTTP transport. Tests cover OAuth state, file permissions, authentication errors, publication confirmation, ambiguous results, Graph failure and retries. |
+| IMPLEMENTED | Six adapters, KEV ranking, normalized evidence, verification, one structured editorial plan and deterministic renderer, daily checkpoints, durable reservations, OAuth helper, Gmail notifications, cost alerts, Actions workflows and safe defaults. |
+| TESTED WITH MOCKS | External service calls in the regression suite. The official OpenAI SDK serialized and parsed a structured response through an in-memory mock HTTP transport. Tests cover OAuth state, file permissions, authentication errors, publication confirmation, ambiguous results, Gmail TLS sign-in, recipient restriction, mail failures and retries. |
 | LIVE-TESTED | Read-only vendor list and feed retrieval for all six sources, one representative linked page for each vendor, and the official CISA KEV repository. SQLite and a temporary local PostgreSQL server handled real transactions and concurrent workers. A clean Python 3.12 installation passed dependency checks. |
-| REQUIRES AUTHORIZATION | Billable OpenAI analysis, LinkedIn app approval, member consent and public posting, Microsoft 365 tenant authorization and delivery, a hosted PostgreSQL instance, GitHub repository and scheduled runners. |
-| BLOCKED | No public collector was blocked in the final source probe. Nutanix PDF crawling is disallowed and intentionally excluded. No live account-specific integration was exercised. Production rollout remains pending. |
+| REQUIRES AUTHORIZATION | Gmail sign-in and mailbox delivery must be checked separately. Only the first confirmed post can verify write access. |
+| BLOCKED | No public collector was blocked in the final source probe. Nutanix PDF crawling is disallowed and intentionally excluded. GitHub Actions completed a live preview using OpenAI and Neon. A separate LinkedIn read-only check matched the consenting member name and ID. |
 
 ## Regression run
 
-**63 tests passed** with the optional PostgreSQL case enabled, using a new database accessible via a private Unix socket. Tests use synthetic fixtures and block outbound Python socket connections. Database tests exercise the local SQLite driver and PostgreSQL via libpq. Both workflows passed actionlint 1.7.12. Ruff and pip dependency checks passed. A local workflow lint does not establish that GitHub ran the jobs.
+**86 tests passed** with the optional PostgreSQL case enabled, using a new database accessible via a private Unix socket. Tests use synthetic fixtures and block outbound Python socket connections. Database tests exercise the local SQLite driver and PostgreSQL via libpq. All workflows passed actionlint 1.7.12. Ruff and pip dependency checks passed. A local workflow lint does not establish that GitHub ran the jobs.
 
 ```sh
 python -m pytest -q

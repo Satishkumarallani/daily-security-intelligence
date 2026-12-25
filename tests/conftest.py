@@ -42,7 +42,7 @@ def worker(tmp_path, monkeypatch):
     mail = Mock()
     monkeypatch.setattr(main, "analyze", ai)
     monkeypatch.setattr(main.linkedin, "publish", post)
-    monkeypatch.setattr(main.outlook, "send", mail)
+    monkeypatch.setattr(main.notifications, "send", mail)
 
     def tick(at=NOW, config=cfg):
         db = Store(config.database)

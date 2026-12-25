@@ -1,8 +1,8 @@
 # Daily Cloud & Cybersecurity Intelligence Automation
 
-One Python worker collects six public vendor sources, selects verified developments and prepares **one consolidated LinkedIn member post per Central day**. Outlook receives the result when live mode is enabled. No Make.com, browser login automation or always-on server is required.
+One Python worker collects six public vendor sources, selects verified developments and prepares **one consolidated LinkedIn member post per Central day**. Optional Gmail notifications go only to the signed-in Gmail address. No Make.com, browser login automation or always-on server is required.
 
-**Deployment status** — implementation and local testing complete. External account authorization, hosted database connectivity and the first supervised live cycle remain outstanding. See [validation results](docs/VALIDATION.md).
+**Deployment status** — the private Actions deployment passed a live dry run with Neon PostgreSQL and OpenAI. The linked member identity passed a read-only check. Publication and notification delivery require separate verification. See [validation results](docs/VALIDATION.md).
 
 ## Try it without credentials
 
@@ -35,7 +35,7 @@ A live-source preview can incur OpenAI charges. Copy `.env.example` to `.env` fo
 | 07:15 | Normalize and deduplicate | Apply relevance, identity, freshness and ranking checks to normalized records. |
 | 07:30 | Analyze | Request an evidence-based editorial plan from OpenAI for up to three candidates per vendor. |
 | 07:45 | Verify | Fetch new vendor evidence and check links. Remove changed or unsupported items and assemble a draft. |
-| 08:00 or later | Release | Revalidate, reserve the date atomically, attempt one post and notify through Microsoft Graph. |
+| 08:00 or later | Release | Revalidate, reserve the date atomically, attempt one post and notify through Gmail if enabled. |
 
 GitHub Actions polls both seasonal UTC windows and makes later catch-up checks. Python's `ZoneInfo("America/Chicago")` decides which gates are open. A late execution can complete multiple stages. A run never publishes a previous day's brief. There is no exact-minute guarantee. See [deployment](DEPLOYMENT.md) for operational limits.
 
@@ -55,6 +55,6 @@ GitHub Actions polls both seasonal UTC windows and makes later catch-up checks. 
 | Public adapters and HTTP controls | [collectors](src/collectors), [network client](src/net.py), [source register](docs/SOURCES.md) |
 | Normalization, ranking, model plan, verification | [intelligence](src/intelligence) |
 | Calendar, state transitions and durable tracking | [worker](src/main.py), [database](src/storage/database.py) |
-| Member OAuth, Posts API and Graph | [publishing](src/publishing) |
+| Member OAuth, Posts API and Gmail | [publishing](src/publishing) |
 | Scheduling and continuous integration | [daily workflow](.github/workflows/daily.yml), [test workflow](.github/workflows/test.yml) |
 | Credentials, rollout and recovery | [deployment guide](DEPLOYMENT.md), [troubleshooting](docs/TROUBLESHOOTING.md) |
