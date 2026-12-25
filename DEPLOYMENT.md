@@ -78,6 +78,8 @@ The self-service sharing guide lists daily quotas of 150 member and 100,000 appl
 
 ## 6. Schedule and launch
 
+Scheduled jobs stay paused until you set the **repository** variable `SCHEDULE_ENABLED=true` in Settings → Secrets and variables → Actions → Variables. This is evaluated before the intelligence environment loads. Keep it false for manual testing.
+
 The daily workflow polls at minutes 00, 15, 30 and 45 during UTC hours 12–15, plus minute 07 during hours 16–23 and 00–04. The local gate handles CST and CDT. A delayed 08:25 start executes missed stages in order. A pre-07:00 start does nothing. The worker declines release at or after 23:50 Central and never backfills yesterday. A day with no runner execution can be missed. If precise triggering is essential, use a managed scheduler with America/Chicago support and monitoring to invoke the same worker. No scheduler guarantees exact publication time.
 
 GitHub's concurrency group reduces collisions. PostgreSQL advisory transaction locks and a unique mode/day key enforce state transitions across runners. A durable live reservation precedes every HTTP creation request. IDs, canonical URLs, normalized titles and CVEs are deduplicated within a vendor across days. A manual or uncertain release also reserves those identities. This conservative design can suppress later revisions. Use only one live database per profile. Keep backups consistent and reconcile LinkedIn activity before resuming from an older backup.
