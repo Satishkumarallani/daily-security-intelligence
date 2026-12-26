@@ -228,7 +228,7 @@ def wait_for_release(now, sleep=time.sleep):
     delay = (
         local.replace(hour=8, minute=0, second=0, microsecond=0) - local
     ).total_seconds()
-    if 0 < delay <= 180:
+    if 0 < delay <= 480:
         sleep(delay)
         return True
     return False
@@ -291,11 +291,16 @@ def main():
         s = run(cfg, db, preview=args.command == "preview")
         if (
             args.command == "tick"
-            and os.getenv("GITHUB_EVENT_NAME") == "schedule"
+            and os.getenv("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}
             and s["status"] == "READY"
-            and wait_for_release(clock())
         ):
-            s = run(cfg, db)
+            # A serverless database can suspend during the wait. Release the
+            # connection and reload the daily reservation before publishing.
+            db.close()
+            db = None
+            if wait_for_release(clock()) or minutes(clock()) >= GATES["READY"]:
+                db = Store(cfg.database)
+                s = run(cfg, db)
         report(s)
         return int(s["status"] == "UNKNOWN" or (s["status"] == "MANUAL" and cfg.auto))
     except Exception as e:

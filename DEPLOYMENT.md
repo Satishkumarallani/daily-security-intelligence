@@ -100,3 +100,9 @@ For immediate suspension set `DRY_RUN=true` and disable the daily workflow. An a
 Run **Actions → Verify LinkedIn identity** on the default branch. Enter the full expected display name. This calls the member userinfo endpoint and compares the subject with the saved member ID, without printing either value. The same check runs before an automatic post. A name or subject mismatch blocks posting. The check cannot prove posting permission or future token validity. When an access token expires, authorize again with the original member and app, update GitHub Secrets and repeat this check.
 
 While email is disabled, inspect the daily workflow result and its private artifact for publication status, a confirmed post link or a manual draft. No confirmation or fallback emails are sent. Leave GitHub workflow failure alerts enabled.
+
+## Chicago morning release
+
+The external ChatGPT task "Chicago LinkedIn morning post" dispatches daily.yml on main with operation=tick at 7:54 AM America/Chicago. It requires a connected GitHub account with Actions write access. The existing GitHub schedules provide preparation and backup coverage. Pause the external task as well as disabling SCHEDULE_ENABLED to stop both triggers. Set AUTO_PUBLISH=false to disable automatic posting.
+
+A ready worker starting within eight minutes of 8 AM Chicago time releases its database connection, waits until 8 AM, then reconnects and rechecks the shared daily state before publication. Late starts catch up within the existing window. Runner queues, source verification and LinkedIn latency can delay delivery.

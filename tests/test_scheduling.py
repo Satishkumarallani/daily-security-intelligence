@@ -214,3 +214,38 @@ def test_closed_window(worker):
     late = datetime.fromisoformat("2026-05-07T04:55:00+00:00")
     assert tick(late)["status"] == "SKIP_PUBLICATION"
     assert not post.called
+
+
+@pytest.mark.parametrize("event", ["workflow_dispatch", "schedule"])
+@pytest.mark.parametrize(
+    "stamp", ["2026-07-01T12:54:00+00:00", "2026-12-01T13:54:00+00:00"]
+)
+def test_chicago_release(worker, monkeypatch, tmp_path, event, stamp):
+    from unittest.mock import Mock
+
+    _, _, post, _, cfg = worker
+    start = datetime.fromisoformat(stamp)
+    times = [start]
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+    monkeypatch.setattr(main.sys, "argv", ["worker", "tick"])
+    monkeypatch.setattr(Config, "read", lambda preview: cfg)
+    monkeypatch.setattr(main, "clock", lambda: times[-1])
+    original = main.run
+
+    def advance(delay):
+        assert delay == 360
+        times.append(start + timedelta(seconds=delay))
+
+    wait = main.wait_for_release
+    monkeypatch.setattr(main, "wait_for_release", lambda now: wait(now, advance))
+    monkeypatch.setattr(
+        main, "run", lambda cfg, db, **kw: original(cfg, db, now_fn=main.clock, **kw)
+    )
+    monkeypatch.setattr(main, "collect", Mock(return_value=([], set(), {"AWS": 0}, {})))
+    post.side_effect = lambda body: times[-1].isoformat()
+    assert main.main() == 0
+    assert minutes(times[-1]) == 480
+    post.assert_called_once()
+    assert main.main() == 0
+    post.assert_called_once()
