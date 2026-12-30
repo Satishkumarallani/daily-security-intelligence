@@ -1,5 +1,6 @@
 import re
 
+from .editorial import excluded_item
 from .verify import safe
 
 
@@ -38,7 +39,7 @@ def shortlist(items, kev, seen):
     for x in sorted(
         items, key=lambda i: (priority(i, kev), -i.published.timestamp(), i.digest())
     ):
-        if not safe(x) or keys.intersection(x.keys()):
+        if not safe(x) or excluded_item(x) or keys.intersection(x.keys()):
             continue
         if priority(x, kev) == 5 and not re.search(
             r"network|storage|backup|server|kubernetes|database|[Ss][Qq][Ll]|virtual machine|firewall|monitor",

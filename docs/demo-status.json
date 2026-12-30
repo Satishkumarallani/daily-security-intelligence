@@ -1,22 +1,24 @@
 {
   "status": "DRY_RUN",
   "stats": {
+    "Azure": 1,
+    "VMware": 1,
     "Windows": 1,
     "Nutanix": 1,
-    "Azure": 1,
-    "VMware": 1,
-    "AWS": 1,
-    "GCP": 1
+    "GCP": 1,
+    "AWS": 1
   },
   "verification": {
-    "VMware": 1,
     "AWS": 1,
-    "Windows": 1,
     "Azure": 1,
+    "Windows": 1,
+    "Nutanix": 1,
     "GCP": 1,
-    "Nutanix": 1
+    "VMware": 1
   },
   "verified_at": "2026-05-06T13:05:00+00:00",
+  "educational": false,
+  "editorial_theme": "Patch management",
   "analyzed": 6,
   "included": 6
 }

@@ -13,7 +13,8 @@ from dotenv import load_dotenv
 
 from .collectors import URLS, collect, fresh
 from .config import CENTRAL, Config
-from .intelligence.education import educational_post
+from .intelligence.editorial import excluded
+from .intelligence.education import daily_lesson, educational_post
 from .intelligence.normalize import Item
 from .intelligence.prioritize import shortlist
 from .intelligence.summarize import Plan, analyze, render, select
@@ -94,10 +95,14 @@ def build(s, now, cfg, db, day):
             for x, c in picks
             if x.digest() in verified and not seen.intersection(x.keys())
         ]
-        post, used = render(picks, plan, datetime.fromisoformat(day).date())
-        s["educational"] = not post
-        if not post:
-            post, used = educational_post(datetime.fromisoformat(day).date()), []
+        local_day = datetime.fromisoformat(day).date()
+        post, used = render(picks, plan, local_day)
+        s["educational"] = not post or excluded(post)
+        if s["educational"]:
+            post, used = educational_post(local_day), []
+        if excluded(post):
+            raise ValueError("excluded editorial topic")
+        s["editorial_theme"] = daily_lesson(local_day)[0]
         log("validation", accepted=len(used), candidates=len(candidates), sources=stats)
         s.update(
             post=post,
@@ -246,6 +251,7 @@ def report(s):
             "notified",
             "verified_at",
             "educational",
+            "editorial_theme",
             "error",
             "first_live_day",
             "link",
