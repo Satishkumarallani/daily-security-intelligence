@@ -1,10 +1,6 @@
 name: Daily intelligence
 on:
-  schedule:
-    - cron: '0,15,30,45 12-15 * * *'
-    - cron: '57 12,13 * * *'
-    - cron: '5 13,14 * * *'
-    - cron: '7 0-4,16-23 * * *'
+  # Automatic posting paused. Manual preview remains available.
   workflow_dispatch:
     inputs:
       operation:
